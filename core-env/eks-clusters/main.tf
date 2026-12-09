@@ -114,7 +114,22 @@ module "eks" {
       #launch_template_name = "${var.primary_cluster_name}-launch-template"
       desired_size   = var.primary_cluser_node_count
       instance_types = [var.primary_cluser_node_type]
-      disk_size      = 50
+
+      # The module builds a custom launch template by default, and with one
+      # disk_size is ignored (the nodes got the AMI's 20 GiB root volume and
+      # hit ephemeral-storage evictions). Size the root volume on the launch
+      # template instead.
+      block_device_mappings = {
+        xvda = {
+          device_name = "/dev/xvda"
+          ebs = {
+            volume_size           = 50
+            volume_type           = "gp3"
+            encrypted             = true
+            delete_on_termination = true
+          }
+        }
+      }
 
       ## Explicitly set Instance Metadata Options for Nodegroup EC2 instances
       metadata_options = {
