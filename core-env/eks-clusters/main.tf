@@ -53,8 +53,12 @@ module "eks" {
   # use pod-identity OR irsa, not both
   enable_irsa = true
 
+  # Add-on versions are pinned. With the module default (most_recent = true),
+  # any apply that touches the cluster upgrades them, and EKS can't downgrade an
+  # add-on in place, so a git revert would not restore them. Bump on purpose.
   addons = {
     coredns = {
+      addon_version = "v1.14.7-eksbuild.11"
       configuration_values = jsonencode({
         resources = {
           requests = {
@@ -64,6 +68,7 @@ module "eks" {
       })
     }
     kube-proxy = {
+      addon_version = "v1.36.0-eksbuild.45"
       configuration_values = jsonencode({
         resources = {
           requests = {
@@ -73,7 +78,7 @@ module "eks" {
     }) }
     vpc-cni = {
       before_compute = true
-      most_recent    = true # To ensure access to the latest settings provided
+      addon_version  = "v1.23.2-eksbuild.3"
       configuration_values = jsonencode({
         env = {
           ENABLE_PREFIX_DELEGATION = "true"
