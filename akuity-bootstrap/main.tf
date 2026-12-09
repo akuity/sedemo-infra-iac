@@ -205,6 +205,8 @@ resource "akp_instance" "se-demo-iac" {
     "policy.csv" = <<-EOF
       # grant platform-team full access, including platform provided read-only base permissions
       p, role:platform-team, *,*, */*, allow
+      # saas-fleet demo: let platform-team issue tokens for the saas-fleet AppProject roles
+      p, role:platform-team, projects, update, saas-fleet, allow
       g, role:platform-team, role:readonly
       # map platform-team group to platform-team role
       g, sedemo-admin, role:platform-team

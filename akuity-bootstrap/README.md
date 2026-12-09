@@ -17,7 +17,7 @@ Terraform module that provisions and configures all Akuity Platform resources fo
 
 ## RBAC
 
-- `sedemo-admin` group → `role:platform-team` (full access)
+- `sedemo-admin` group → `role:platform-team` (full access to applications; `*/*` does not match projects, clusters or repositories), plus `update` on the `saas-fleet` AppProject so its role tokens can be issued
 - `sedemo-auditor` group → `role:readonly`
 - `github-actions` service account → can refresh applications and applicationsets
 
