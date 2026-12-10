@@ -362,3 +362,24 @@ resource "aws_iam_role_policy_attachment" "external_dns" {
   role       = aws_iam_role.external_dns.name
   policy_arn = aws_iam_policy.irsa_policy_external_dns.arn
 }
+
+# The self-hosted Kargo agents (namespaces akuity and kargo-unstable) run an
+# admission webhook on 6446/tcp. The EKS control plane calls it through the
+# cluster primary security group, so the nodes must allow that port from it.
+# Without this rule Kargo resource admission (Freight, Promotions, verification
+# AnalysisRuns) fails. The rule was first added by hand; the import block below
+# adopts it without recreating it.
+resource "aws_security_group_rule" "node_kargo_webhook" {
+  description              = "kargo verifications "
+  type                     = "ingress"
+  protocol                 = "tcp"
+  from_port                = 6446
+  to_port                  = 6446
+  security_group_id        = module.eks.node_security_group_id
+  source_security_group_id = module.eks.cluster_primary_security_group_id
+}
+
+import {
+  to = aws_security_group_rule.node_kargo_webhook
+  id = "sg-0dbcf967188bd3683_ingress_tcp_6446_6446_sg-017102217399269b0"
+}
