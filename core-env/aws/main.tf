@@ -105,3 +105,36 @@ resource "aws_iam_role_policy_attachment" "gha_attachment" {
 
 
 
+# Address concerns raised by security in https://github.com/akuityio/security-issues/issues/10#issuecomment-7839833424
+# Blocking https://github.com/akuity/sedemo-monorepo/pull/181
+resource "aws_iam_role" "gh_oidc_role" {
+  name        = "gh-oidc-role"
+  description = "Role used by GHA pipelines, with permission to be assumed by IT assigned SSO Role."
+
+  assume_role_policy = templatefile(
+    "${path.module}/templates/gh_role.json.tpl",
+    {
+      AWS_ACCOUNT_ID = data.aws_caller_identity.current.id
+    }
+  )
+
+  tags = var.common_tags
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_iam_policy" "gh_oidc_policy" {
+  name = "gh-oidc-policy"
+
+  description = "Policy for GHA pipelines for EKS clusters"
+
+  policy = templatefile(
+    "${path.module}/templates/gh_policy.json.tpl",
+    {
+      AWS_ACCOUNT_ID = data.aws_caller_identity.current.id
+    }
+  )
+
+  tags = var.common_tags
+}
