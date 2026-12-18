@@ -124,7 +124,7 @@ resource "aws_iam_role" "gh_oidc_role" {
   }
 }
 
-resource "aws_iam_policy" "demo_policy" {
+resource "aws_iam_policy" "gh_oidc_policy" {
   name = "gh-oidc-policy"
 
   description = "Policy for GHA pipelines for EKS clusters"
@@ -137,5 +137,4 @@ resource "aws_iam_policy" "demo_policy" {
   )
 
   tags = var.common_tags
-
 }
