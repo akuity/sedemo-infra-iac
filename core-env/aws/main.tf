@@ -62,7 +62,7 @@ resource "aws_iam_openid_connect_provider" "gha" {
   tags = var.common_tags
 }
 
-# Specific role for GHA via OIDC to assume (can also be assumed by team)
+# Specific role for GHA via OIDC to assume (can also be assumed by team) in the IAC Piplines (this repo)
 resource "aws_iam_role" "demo_gha_role" {
   name        = var.priviledged_assumed_role
   description = "Role used by GHA pipelines"
@@ -104,7 +104,7 @@ resource "aws_iam_role_policy_attachment" "gha_attachment" {
 }
 
 
-
+# IAM Role for GHA used by demo *app* pipelines, namely the beyond-k8s demo in monorepo.
 # Address concerns raised by security in https://github.com/akuityio/security-issues/issues/10#issuecomment-7839833424
 # Blocking https://github.com/akuity/sedemo-monorepo/pull/181
 resource "aws_iam_role" "gh_oidc_role" {
