@@ -138,3 +138,8 @@ resource "aws_iam_policy" "gh_oidc_policy" {
 
   tags = var.common_tags
 }
+
+resource "aws_iam_role_policy_attachment" "gh_oidc_attachment" {
+  role       = aws_iam_role.gh_oidc_role.name
+  policy_arn = aws_iam_policy.gh_oidc_policy.arn
+}
