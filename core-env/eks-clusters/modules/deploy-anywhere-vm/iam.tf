@@ -93,7 +93,6 @@ locals {
           "ec2:StartInstances",
           "ec2:StopInstances",
           "ec2:TerminateInstances",
-          "ec2:ModifyInstanceAttribute",
         ]
         Resource  = [local.instances_arn]
         Condition = local.resource_is_demo

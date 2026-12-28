@@ -43,6 +43,29 @@ run "trust" {
     ])
     error_message = "b: the role trust audience must be sts.amazonaws.com."
   }
+
+  # Pins the whole statement except the Condition values, which a and b check.
+  assert {
+    condition = jsonencode([
+      for s in jsondecode(aws_iam_role.github.assume_role_policy).Statement :
+      [keys(s), s.Effect, s.Principal, s.Action]
+      ]) == jsonencode([[
+        ["Action", "Condition", "Effect", "Principal"],
+        "Allow",
+        { Federated = "arn:aws:iam::218691292270:oidc-provider/token.actions.githubusercontent.com" },
+        "sts:AssumeRoleWithWebIdentity",
+    ]])
+    error_message = "p: the role trust must be one statement that allows only the GitHub OIDC provider, through sts:AssumeRoleWithWebIdentity."
+  }
+
+  assert {
+    condition = jsonencode(jsondecode(aws_iam_role.instance.assume_role_policy).Statement) == jsonencode([{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+    }])
+    error_message = "p: the instance role trust must be one statement that allows only ec2.amazonaws.com, through sts:AssumeRole."
+  }
 }
 
 run "security_group" {
@@ -236,5 +259,57 @@ run "role_policy" {
   assert {
     condition     = length(aws_iam_policy.github.policy) <= 6100
     error_message = "size: the role policy is too close to the 6144 character limit of a managed policy."
+  }
+
+  # IAM ignores letter case in action names, so compare them in lower case.
+  assert {
+    condition = alltrue([
+      for a in flatten([for s in jsondecode(aws_iam_policy.github.policy).Statement : s.Action]) :
+      !startswith(lower(a), "ec2:modify")
+    ])
+    error_message = "o: the role must hold no ec2:Modify* action; changing the instance type would bypass the t4g limit."
+  }
+
+  # A new action on instances must be added here on purpose.
+  assert {
+    condition = jsonencode(sort(distinct(flatten([
+      for s in jsondecode(aws_iam_policy.github.policy).Statement : s.Action
+      if anytrue([for r in flatten([s.Resource]) : endswith(r, ":instance/*")])
+      ])))) == jsonencode([
+      "ec2:CreateImage",
+      "ec2:CreateTags",
+      "ec2:RunInstances",
+      "ec2:StartInstances",
+      "ec2:StopInstances",
+      "ec2:TerminateInstances",
+      "ssm:StartSession",
+    ])
+    error_message = "o: the actions on instances must be exactly the seven listed here."
+  }
+}
+
+# `tofu test` cannot list a module's resources, so these asserts do not see an
+# extra attachment, an inline policy or managed_policy_arns. For those, run this
+# in the module directory; it must print true:
+#
+#   for f in *.tf; do hcl2json "$f"; done | jq -s -e '([.[] | .resource // {} | to_entries[] | select(.key | startswith("aws_iam_")) | .key as $t | .value | keys[] | "\($t).\(.)"] | sort) == ["aws_iam_instance_profile.instance","aws_iam_policy.github","aws_iam_role.github","aws_iam_role.instance","aws_iam_role_policy_attachment.github","aws_iam_role_policy_attachment.instance_ssm"] and ([.[] | .resource.aws_iam_role // {} | .[] | .[0] | keys[]] | unique | sort) == ["assume_role_policy","description","name","tags"]'
+run "attachments" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_iam_role_policy_attachment.github.role == "sedemo-deploy-anywhere-vm-gha" &&
+      aws_iam_role_policy_attachment.github.policy_arn == aws_iam_policy.github.arn
+    )
+    error_message = "q: the GitHub role must carry this module's own policy."
+  }
+
+  assert {
+    condition = (
+      aws_iam_role_policy_attachment.instance_ssm.role == "sedemo-deploy-anywhere-vm-instance" &&
+      aws_iam_role_policy_attachment.instance_ssm.policy_arn == "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore" &&
+      aws_iam_instance_profile.instance.role == "sedemo-deploy-anywhere-vm-instance"
+    )
+    error_message = "q: the instance role must carry AmazonSSMManagedInstanceCore, and the instance profile must hold that role."
   }
 }
