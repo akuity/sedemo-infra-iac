@@ -195,6 +195,27 @@
                 "secretsmanager:DescribeSecret"
             ],
             "Resource": "arn:aws:secretsmanager:us-west-2:${AWS_ACCOUNT_ID}:secret:sedemo/twingate-*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:*Bucket*",
+                "s3:GetEncryptionConfiguration",
+                "s3:PutEncryptionConfiguration",
+                "s3:GetLifecycleConfiguration",
+                "s3:PutLifecycleConfiguration",
+                "s3:GetAccelerateConfiguration",
+                "s3:GetReplicationConfiguration"
+            ],
+            "Resource": "arn:aws:s3:::sedemo-deploy-anywhere-vm-ssm-*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "iam:TagInstanceProfile",
+                "iam:UntagInstanceProfile"
+            ],
+            "Resource": "*"
         }
     ]
 }
