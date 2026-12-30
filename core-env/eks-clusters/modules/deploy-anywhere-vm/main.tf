@@ -55,7 +55,8 @@ resource "aws_route53_record" "soa" {
   ttl             = 60
   allow_overwrite = true
   records = [
-    "${aws_route53_zone.this.primary_name_server}. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 60",
+    # The provider returns a private zone's name server with a trailing dot.
+    "${trimsuffix(aws_route53_zone.this.primary_name_server, ".")}. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 60",
   ]
 }
 

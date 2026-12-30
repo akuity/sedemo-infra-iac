@@ -12,6 +12,13 @@ mock_provider "aws" {
       arn = "arn:aws:iam::218691292270:policy/mock"
     }
   }
+
+  # For a private zone the provider returns the name server with a trailing dot.
+  mock_resource "aws_route53_zone" {
+    defaults = {
+      primary_name_server = "ns-0.awsdns-00.com."
+    }
+  }
 }
 
 variables {
@@ -135,6 +142,11 @@ run "soa" {
       alltrue([for r in aws_route53_record.soa.records : reverse(split(" ", r))[0] == "60"])
     )
     error_message = "e: the SOA record must have TTL 60 and 60 as its last field."
+  }
+
+  assert {
+    condition     = join("|", aws_route53_record.soa.records) == "ns-0.awsdns-00.com. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 60"
+    error_message = "e: the SOA record must be exactly the zone's name server with one trailing dot, then the fixed fields."
   }
 }
 
