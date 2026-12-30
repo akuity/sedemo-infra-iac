@@ -110,7 +110,16 @@ module "eks" {
     default = {
       #ami_type = "AL2023_ARM_64_STANDARD"
       ami_type = "AL2023_x86_64_STANDARD"
-      tags     = var.common_tags
+      # The node image is pinned. With the module default
+      # (use_latest_ami_release_version = true), any apply rolls the nodes when
+      # AWS publishes a newer image. Bump on purpose. The newest version is at
+      # the SSM parameter
+      # /aws/service/eks/optimized-ami/<k8s version>/amazon-linux-2023/x86_64/standard/recommended/release_version
+      # Bump it together with kubernetes_version: the release must match the
+      # cluster's minor version.
+      use_latest_ami_release_version = false
+      ami_release_version            = "1.36.7-20261216"
+      tags                           = var.common_tags
       #launch_template_name = "${var.primary_cluster_name}-launch-template"
       desired_size   = var.primary_cluser_node_count
       instance_types = [var.primary_cluser_node_type]
